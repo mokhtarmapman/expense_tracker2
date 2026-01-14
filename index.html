@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق تتبع المصروفات</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            margin: 0;
+            width: auto;
+        }
+        
+        .tab:hover {
+            color: #667eea;
+            transform: none;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .summary h2 {
+            font-size: 18px;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+        
+        .summary .amount {
+            font-size: 36px;
+            font-weight: bold;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .stat-card h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .chart-container {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        
+        .chart-container h3 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .category-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .category-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: right;
+        }
+        
+        .category-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .category-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .save-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+        
+        .category-add {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        
+        .category-add input {
+            flex: 1;
+        }
+        
+        .category-add button {
+            width: auto;
+            padding: 12px 20px;
+            margin: 0;
+            font-size: 16px;
+        }
+        
+        .expenses-list {
+            margin-top: 30px;
+        }
+        
+        .expense-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+        
+        .expense-item:hover {
+            transform: translateX(-5px);
+            background: #e9ecef;
+        }
+        
+        .expense-info {
+            flex: 1;
+        }
+        
+        .expense-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .expense-category {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .expense-amount {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+            margin-left: 15px;
+        }
+        
+        .expense-date {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            width: auto;
+            margin: 0;
+        }
+        
+        .delete-btn:hover {
+            background: #c82333;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            display: none;
+        }
+        
+        .category-item {
+            display: inline-flex;
+            align-items: center;
+            background: #e9ecef;
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        .category-item .remove-cat {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            padding: 2px 6px;
+            margin-right: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .categories-display {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .period-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .period-btn {
+            padding: 8px 16px;
+            background: #e9ecef;
+            color: #333;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            width: auto;
+            margin: 0;
+        }
+
+        .period-btn.active {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 تطبيق تتبع المصروفات</h1>
+        
+        <div class="success-message" id="successMessage">
+            تم الحفظ بنجاح! ✅
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('expenses')">📝 المصروفات</button>
+            <button class="tab" onclick="switchTab('stats')">📊 الإحصائيات</button>
+        </div>
+
+        <!-- تبويب المصروفات -->
+        <div id="expenses-tab" class="tab-content active">
+            <div class="summary">
+                <h2>إجمالي المصروفات</h2>
+                <div class="amount" id="totalAmount">0 جنيه</div>
+            </div>
+            
+            <div class="input-group">
+                <label>اسم المصروف</label>
+                <input type="text" id="expenseName" placeholder="مثال: فاتورة كهرباء">
+            </div>
+            
+            <div class="input-group">
+                <label>المبلغ (جنيه)</label>
+                <input type="number" id="expenseAmount" placeholder="0">
+            </div>
+            
+            <div class="input-group">
+                <label>الفئة</label>
+                <select id="expenseCategory">
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label>إضافة فئة جديدة</label>
+                <div class="category-add">
+                    <input type="text" id="newCategory" placeholder="اكتب اسم الفئة الجديدة">
+                    <button onclick="addCategory()">➕ إضافة</button>
+                </div>
+                <div class="categories-display" id="categoriesDisplay"></div>
+            </div>
+            
+            <div class="button-group">
+                <button onclick="addExpense()">➕ إضافة مصروف</button>
+                <button class="save-btn" onclick="saveData()">💾 حفظ البيانات</button>
+            </div>
+            
+            <div class="expenses-list">
+                <h2 style="margin-bottom: 15px; color: #333;">المصروفات الأخيرة</h2>
+                <div id="expensesList">
+                    <div class="empty-state">لا توجد مصروفات بعد</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- تبويب الإحصائيات -->
+        <div id="stats-tab" class="tab-content">
+            <div class="period-selector">
+                <button class="period-btn active" onclick="changePeriod('today')">اليوم</button>
+                <button class="period-btn" onclick="changePeriod('week')">هذا الأسبوع</button>
+                <button class="period-btn" onclick="changePeriod('month')">هذا الشهر</button>
+                <button class="period-btn" onclick="changePeriod('all')">الكل</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>إجمالي الفترة</h3>
+                    <div class="value" id="periodTotal">0 ج</div>
+                </div>
+                <div class="stat-card">
+                    <h3>عدد المصروفات</h3>
+                    <div class="value" id="expenseCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>متوسط المصروف</h3>
+                    <div class="value" id="avgExpense">0 ج</div>
+                </div>
+                <div class="stat-card">
+                    <h3>أعلى مصروف</h3>
+                    <div class="value" id="maxExpense">0 ج</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>توزيع المصروفات حسب الفئة</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3>تفاصيل المصروفات حسب الفئة</h3>
+                <table class="category-table" id="categoryTable">
+                    <thead>
+                        <tr>
+                            <th>الفئة</th>
+                            <th>المبلغ</th>
+                            <th>النسبة</th>
+                            <th>العدد</th>
+                        </tr>
+                    </thead>
+                    <tbody id="categoryTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="chart-container">
+                <h3>المصروفات اليومية (آخر 7 أيام)</h3>
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let expenses = [];
+        let categories = [
+            '🍽️ طعام',
+            '🚗 مواصلات',
+            '💡 فواتير',
+            '🎬 ترفيه',
+            '💊 صحة',
+            '🛒 تسوق',
+            '📌 أخرى'
+        ];
+        let currentPeriod = 'today';
+        let categoryChart = null;
+        let dailyChart = null;
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'expenses') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('expenses-tab').classList.add('active');
+            } else {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('stats-tab').classList.add('active');
+                updateStats();
+            }
+        }
+
+        function changePeriod(period) {
+            currentPeriod = period;
+            document.querySelectorAll('.period-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            updateStats();
+        }
+
+        function filterExpensesByPeriod(expenses) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            return expenses.filter(exp => {
+                const expDate = new Date(exp.date.split('/').reverse().join('-'));
+                
+                switch(currentPeriod) {
+                    case 'today':
+                        return expDate >= today;
+                    case 'week':
+                        const weekAgo = new Date(today);
+                        weekAgo.setDate(weekAgo.getDate() - 7);
+                        return expDate >= weekAgo;
+                    case 'month':
+                        return expDate.getMonth() === now.getMonth() && 
+                               expDate.getFullYear() === now.getFullYear();
+                    case 'all':
+                    default:
+                        return true;
+                }
+            });
+        }
+
+        function updateStats() {
+            const filteredExpenses = filterExpensesByPeriod(expenses);
+            
+            // إحصائيات عامة
+            const total = filteredExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const count = filteredExpenses.length;
+            const avg = count > 0 ? total / count : 0;
+            const max = count > 0 ? Math.max(...filteredExpenses.map(e => e.amount)) : 0;
+            
+            document.getElementById('periodTotal').textContent = total.toLocaleString('ar-EG') + ' ج';
+            document.getElementById('expenseCount').textContent = count;
+            document.getElementById('avgExpense').textContent = avg.toFixed(0).toLocaleString('ar-EG') + ' ج';
+            document.getElementById('maxExpense').textContent = max.toLocaleString('ar-EG') + ' ج';
+            
+            // إحصائيات حسب الفئة
+            const categoryStats = {};
+            filteredExpenses.forEach(exp => {
+                if (!categoryStats[exp.category]) {
+                    categoryStats[exp.category] = { total: 0, count: 0 };
+                }
+                categoryStats[exp.category].total += exp.amount;
+                categoryStats[exp.category].count++;
+            });
+            
+            // جدول الفئات
+            const tableBody = document.getElementById('categoryTableBody');
+            const sortedCategories = Object.entries(categoryStats)
+                .sort((a, b) => b[1].total - a[1].total);
+            
+            tableBody.innerHTML = sortedCategories.map(([cat, data]) => {
+                const percentage = ((data.total / total) * 100).toFixed(1);
+                return `
+                    <tr>
+                        <td>${cat}</td>
+                        <td>${data.total.toLocaleString('ar-EG')} ج</td>
+                        <td>${percentage}%</td>
+                        <td>${data.count}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            // رسم بياني دائري للفئات
+            if (categoryChart) categoryChart.destroy();
+            
+            const ctx1 = document.getElementById('categoryChart').getContext('2d');
+            categoryChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: sortedCategories.map(c => c[0]),
+                    datasets: [{
+                        data: sortedCategories.map(c => c[1].total),
+                        backgroundColor: [
+                            '#667eea', '#764ba2', '#f093fb', '#4facfe',
+                            '#43e97b', '#fa709a', '#feca57', '#48dbfb'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // رسم بياني للمصروفات اليومية
+            updateDailyChart(filteredExpenses);
+        }
+
+        function updateDailyChart(filteredExpenses) {
+            const dailyData = {};
+            const last7Days = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const dateStr = date.toLocaleDateString('ar-EG');
+                last7Days.push(dateStr);
+                dailyData[dateStr] = 0;
+            }
+            
+            filteredExpenses.forEach(exp => {
+                if (dailyData.hasOwnProperty(exp.date)) {
+                    dailyData[exp.date] += exp.amount;
+                }
+            });
+            
+            if (dailyChart) dailyChart.destroy();
+            
+            const ctx2 = document.getElementById('dailyChart').getContext('2d');
+            dailyChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: last7Days,
+                    datasets: [{
+                        label: 'المصروفات (جنيه)',
+                        data: last7Days.map(date => dailyData[date]),
+                        backgroundColor: '#667eea'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        function loadData() {
+            const savedExpenses = JSON.parse(localStorage.getItem('expenses') || '[]');
+            const savedCategories = JSON.parse(localStorage.getItem('categories') || 'null');
+            
+            if (savedExpenses.length > 0) {
+                expenses = savedExpenses;
+            }
+            
+            if (savedCategories && savedCategories.length > 0) {
+                categories = savedCategories;
+            }
+            
+            updateCategoriesDropdown();
+            updateCategoriesDisplay();
+            updateDisplay();
+        }
+        
+        function saveData() {
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+            localStorage.setItem('categories', JSON.stringify(categories));
+            
+            const msg = document.getElementById('successMessage');
+            msg.style.display = 'block';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 3000);
+        }
+        
+        function updateCategoriesDropdown() {
+            const select = document.getElementById('expenseCategory');
+            select.innerHTML = categories.map(cat => 
+                `<option value="${cat}">${cat}</option>`
+            ).join('');
+        }
+        
+        function updateCategoriesDisplay() {
+            const customCats = categories.filter(cat => 
+                !['🍽️ طعام', '🚗 مواصلات', '💡 فواتير', '🎬 ترفيه', '💊 صحة', '🛒 تسوق', '📌 أخرى'].includes(cat)
+            );
+            
+            const display = document.getElementById('categoriesDisplay');
+            if (customCats.length === 0) {
+                display.innerHTML = '<div style="color: #999; font-size: 14px; text-align: center;">لا توجد فئات مخصصة</div>';
+                return;
+            }
+            
+            display.innerHTML = customCats.map(cat => `
+                <span class="category-item">
+                    <button class="remove-cat" onclick="removeCategory('${cat}')">×</button>
+                    ${cat}
+                </span>
+            `).join('');
+        }
+        
+        function addCategory() {
+            const newCat = document.getElementById('newCategory').value.trim();
+            
+            if (!newCat) {
+                alert('من فضلك اكتب اسم الفئة');
+                return;
+            }
+            
+            if (categories.includes(newCat)) {
+                alert('هذه الفئة موجودة بالفعل');
+                return;
+            }
+            
+            categories.push(newCat);
+            document.getElementById('newCategory').value = '';
+            
+            updateCategoriesDropdown();
+            updateCategoriesDisplay();
+            saveData();
+        }
+        
+        function removeCategory(cat) {
+            if (confirm(`هل تريد حذف الفئة "${cat}"؟`)) {
+                categories = categories.filter(c => c !== cat);
+                updateCategoriesDropdown();
+                updateCategoriesDisplay();
+                saveData();
+            }
+        }
+        
+        function addExpense() {
+            const name = document.getElementById('expenseName').value;
+            const amount = parseFloat(document.getElementById('expenseAmount').value);
+            const category = document.getElementById('expenseCategory').value;
+            
+            if (!name || !amount || amount <= 0) {
+                alert('من فضلك أدخل اسم المصروف والمبلغ');
+                return;
+            }
+            
+            const expense = {
+                id: Date.now(),
+                name: name,
+                amount: amount,
+                category: category,
+                date: new Date().toLocaleDateString('ar-EG')
+            };
+            
+            expenses.unshift(expense);
+            
+            document.getElementById('expenseName').value = '';
+            document.getElementById('expenseAmount').value = '';
+            
+            updateDisplay();
+            saveData();
+        }
+        
+        function deleteExpense(id) {
+            if (confirm('هل تريد حذف هذا المصروف؟')) {
+                expenses = expenses.filter(exp => exp.id !== id);
+                updateDisplay();
+                saveData();
+            }
+        }
+        
+        function updateDisplay() {
+            const total = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+            document.getElementById('totalAmount').textContent = total.toLocaleString('ar-EG') + ' جنيه';
+            
+            const listDiv = document.getElementById('expensesList');
+            
+            if (expenses.length === 0) {
+                listDiv.innerHTML = '<div class="empty-state">لا توجد مصروفات بعد</div>';
+                return;
+            }
+            
+            listDiv.innerHTML = expenses.map(exp => `
+                <div class="expense-item">
+                    <div class="expense-info">
+                        <div class="expense-name">${exp.name}</div>
+                        <div class="expense-category">${exp.category}</div>
+                        <div class="expense-date">${exp.date}</div>
+                    </div>
+                    <div class="expense-amount">${exp.amount.toLocaleString('ar-EG')} ج</div>
+                    <button class="delete-btn" onclick="deleteExpense(${exp.id})">حذف</button>
+                </div>
+            `).join('');
+        }
+        
+        document.getElementById('expenseAmount').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addExpense();
+            }
+        });
+        
+        document.getElementById('expenseName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('expenseAmount').focus();
+            }
+        });
+        
+        document.getElementById('newCategory').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addCategory();
+            }
+        });
+        
+        loadData();
+    </script>
+</body>
+</html>
